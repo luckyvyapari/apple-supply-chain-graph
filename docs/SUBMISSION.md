@@ -43,7 +43,7 @@ between two manufacturing bases."
 2. Degree centrality result table
 3. (optional) Louvain communities or Dijkstra path result
 
-**GitHub / Demo URL:** _<link to this repo — lvbrothers>_
+**GitHub / Demo URL:** _<link to this repo — luckyvyapari>_
 
 **Additional Notes:** Dataset is Apple's own public disclosure (FY2023 Supplier List, 98% of
 direct spend), not synthetic. Node/edge counts and all four GDS results verified live against
@@ -59,9 +59,4 @@ a local Neo4j 5 + GDS 2.13.11 instance on 2026-07-07.
 - [ ] 1–3 screenshots attached
 - [ ] GitHub link included
 
-## Note on dual use
-This project was built primarily to demonstrate real Neo4j GDS skill for a specific job
-application ([Lead Graph Engineer, Apple Supply Chain Innovation](https://jobs.apple.com/en-us/details/200663815-1052/lead-graph-engineer?board_id=17682)),
-using the exact skills that posting lists. Whether to also submit it to the Round of 32
-contest — versus the separately-built TrustGraph fraud-detection project — is still an open
-decision; see the project memory / OUTLINE for status.
+

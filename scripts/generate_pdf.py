@@ -297,10 +297,11 @@ def build_pdf(filename, data):
     
     # Cover Metadata Block
     meta_info = Table([
-        [Paragraph("Data Scope:", meta_label_style), Paragraph("Official Apple Inc. FY2023 Supplier Disclosures (Pages 2-8)", meta_val_style)],
+        [Paragraph("Data Source:", meta_label_style), Paragraph("Apple Inc. Supplier List (PDF)", meta_val_style)],
+        [Paragraph("Source URL:", meta_label_style), Paragraph("s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf", meta_val_style)],
         [Paragraph("Methodology:", meta_label_style), Paragraph("Neo4j Graph Database & Graph Data Science (GDS)", meta_val_style)],
         [Paragraph("Report Type:", meta_label_style), Paragraph("Public Supply Chain Centralization Audit", meta_val_style)],
-        [Paragraph("Project URL:", meta_label_style), Paragraph("github.com/lvbrothers/apple-supply-chain-graph", meta_val_style)],
+        [Paragraph("Project URL:", meta_label_style), Paragraph("github.com/luckyvyapari/apple-supply-chain-graph", meta_val_style)],
     ], colWidths=[100, letter[0]-208])
     meta_info.setStyle(TableStyle([
         ('VALIGN', (0,0), (-1,-1), 'TOP'),

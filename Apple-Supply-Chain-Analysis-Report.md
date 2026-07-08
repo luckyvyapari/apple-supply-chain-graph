@@ -100,6 +100,6 @@ ORDER BY similarity DESC LIMIT 15
 ## Data Sources
 
 The underlying data is taken directly from:
-* [Original Apple Supplier PDF (FY2023)](data/Apple-Supplier-List-FY2023-source.pdf)
+* [Original Apple Supplier PDF (FY2023)](https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf)
 * [Extracted Plain Text Version](data/Apple-Supplier-List-FY2023-full-text.txt)
 * [Seeded Supplier JSON Document](data/seed_real_suppliers.json)

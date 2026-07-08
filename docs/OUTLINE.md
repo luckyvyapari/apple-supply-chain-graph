@@ -1,9 +1,7 @@
 # Apple Supply Chain Concentration Risk Graph — Build Outline
 
-> Dual-purpose project: (1) a Neo4j GraphAcademy Cup Round of 32 submission, and (2) a
-> portfolio piece directly targeting [Lead Graph Engineer, Apple Supply Chain
-> Innovation](https://jobs.apple.com/en-us/details/200663815-1052/lead-graph-engineer?board_id=17682).
-> See `docs/PROBLEM_EVIDENCE.md` for the full "why."
+> This project is a Neo4j GraphAcademy Cup Round of 32 candidate submission.
+> See `docs/PROBLEM_EVIDENCE.md` for the context and evidence.
 
 ## 0. One-line pitch
 
@@ -63,8 +61,6 @@ Every name is real, copied from Apple's own FY2023 Supplier List PDF. See
 - [ ] Screenshots (network view + each algorithm's result table) — take at
       `http://localhost:7474`, same login as TrustGraph
 - [ ] If submitting to Round of 32: fill `docs/SUBMISSION.md` placeholders and post
-- [ ] If using for the Apple application: link this repo directly in the application /
-      cover note as a live demonstration of the exact JD requirements
 
 ## 6. Honesty notes for whoever reviews this
 

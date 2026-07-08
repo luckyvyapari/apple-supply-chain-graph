@@ -1,23 +1,8 @@
-# Problem Evidence — real data, real job, real question
+# Supply Chain Graph Intelligence — Real Data & Real Analysis
 
-## A. The job this targets
+## Introduction
 
-**[Lead Graph Engineer, Apple Supply Chain Innovation](https://jobs.apple.com/en-us/details/200663815-1052/lead-graph-engineer?board_id=17682)**
-
-Fetched 2026-07-07 directly from Apple's careers site. Verbatim requirements:
-
-> *"Minimum 3 years hands-on experience with Neo4j (designing graph models, writing Cypher
-> queries, performance tuning)... Understanding of graph theory concepts — nodes,
-> relationships, traversals, and centrality algorithms... Familiarity with Neo4j Bloom,
-> GraphQL for Neo4j, or GDS (Graph Data Science) library."*
-
-> *"Exposure to supply chain, product lifecycle, or recommendation systems."*
-
-Team context: *"As part of the Supply Chain Innovation team, you will play a pivotal role in
-building end-to-end, best-in-class software solutions for Apple's Supply Chain needs."*
-
-This project demonstrates every one of those bullet points against a real supply-chain
-question, using Apple's own published data.
+Global supply chain networks are complex and highly interconnected. Traditional tabular database schemas and spreadsheets struggle to visualize dependency paths, bottleneck nodes, and regional clustering behaviors. This project models corporate supply chain disclosures using a Graph Database to run Graph Data Science (GDS) algorithms, answering critical operational questions directly.
 
 ## B. The dataset — Apple's own disclosure, not invented
 
@@ -70,4 +55,4 @@ leadership has spoken about.
 
 A spreadsheet can list suppliers and countries. Only a graph can answer "which supplier
 is the shortest bridge between two manufacturing bases" or "does this network actually
-separate into regions" — which is precisely why this role asks for GDS, not SQL.
+separate into regions" — which is precisely why graph databases and GDS are needed, not traditional SQL.

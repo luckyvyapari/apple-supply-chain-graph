@@ -1,7 +1,6 @@
 // Apple Supply Chain Concentration Risk Graph — GDS pipeline.
-// Maps directly onto the Lead Graph Engineer JD (Supply Chain Innovation team):
-// "graph theory concepts — nodes, relationships, traversals, and centrality algorithms",
-// "GDS library", "exposure to supply chain, product lifecycle".
+// Demonstration of Neo4j Graph Data Science capabilities for supply chain analysis:
+// Centrality, Community Detection, Shortest Path, and Node Similarity algorithms.
 
 // ============================================================
 // STEP 0 — project the graph (scoped to Supplier/Country labels only,

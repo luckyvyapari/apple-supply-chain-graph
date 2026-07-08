@@ -1,8 +1,8 @@
 # Apple Supply Chain Concentration Risk Graph
 
-> Built to demonstrate real Neo4j GDS skill for
-> [Lead Graph Engineer, Apple Supply Chain Innovation](https://jobs.apple.com/en-us/details/200663815-1052/lead-graph-engineer?board_id=17682) —
-> and a candidate Neo4j GraphAcademy Cup Round of 32 submission.
+> A Graph Data Science (GDS) analysis and a candidate Neo4j GraphAcademy Cup Round of 32 submission.
+>
+> 📄 **Source Document:** [Official Apple Supplier List (PDF)](https://s203.q4cdn.com/367071867/files/doc_downloads/2024/04/Apple-Supplier-List.pdf)
 
 Apple publishes its own official Supplier List every year — 98% of direct manufacturing
 spend, real company names, real countries. This project models 24 of those real suppliers
@@ -19,17 +19,10 @@ answer the exact question Apple's own leadership has publicly discussed for year
   Vietnam+India+US) with zero manual labeling
 - **Dijkstra:** shortest real bridge from Taiwan to Thailand — one supplier, two hops
 
-### Why this, why now
-The target job explicitly asks for: *"designing graph models, writing Cypher queries...
-understanding of graph theory concepts — nodes, relationships, traversals, and centrality
-algorithms... familiarity with... GDS library... exposure to supply chain."* This project is
-built directly against that list, using data Apple itself published.
-
 ### Start here
 - **Full build guide:** [`docs/OUTLINE.md`](docs/OUTLINE.md)
 - **The real data + real question:** [`docs/PROBLEM_EVIDENCE.md`](docs/PROBLEM_EVIDENCE.md)
 - **Contest submission draft:** [`docs/SUBMISSION.md`](docs/SUBMISSION.md)
-- **JD requirement → repo evidence:** [`docs/JD_COVERAGE.md`](docs/JD_COVERAGE.md)
 
 ### What's in the repo
 - `cypher/` — schema, seed (32 nodes / 32 edges), GDS pipeline (5 algorithms: degree,
