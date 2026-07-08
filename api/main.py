@@ -9,6 +9,8 @@ Run:
 import os
 
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from neo4j import GraphDatabase
 
 NEO4J_URI = os.environ.get("NEO4J_URI", "bolt://localhost:7687")
@@ -21,6 +23,10 @@ app = FastAPI(
     description="GDS-backed supply chain risk analytics over Apple's real FY2023 supplier disclosure.",
     version="1.0.0",
 )
+
+# Mount data folder to serve supplier files
+data_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data"))
+app.mount("/data", StaticFiles(directory=data_path), name="data")
 
 driver = GraphDatabase.driver(NEO4J_URI, auth=(NEO4J_USER, NEO4J_PASSWORD))
 
@@ -144,3 +150,14 @@ def similar_suppliers(supplier_name: str, min_similarity: float = 0.0, limit: in
     if not rows:
         raise HTTPException(status_code=404, detail=f"No supplier matching '{supplier_name}' found.")
     return {"algorithm": "node_similarity", "query_supplier": supplier_name, "results": rows}
+
+
+@app.get("/dashboard", response_class=HTMLResponse)
+def dashboard():
+    """Technical dashboard: problem → solution → cypher query → results for each section."""
+    # Load from file instead of inline HTML
+    import os
+    dashboard_path = os.path.join(os.path.dirname(__file__), 'dashboard.html')
+    with open(dashboard_path, 'r') as f:
+        return f.read()
+

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apple Supply Chain Risk Audit — Graph Data Science Dashboard</title>
+    <meta name="description" content="A live Graph Data Science dashboard analyzing concentration risks, bridge routing, regional community clusters, and supplier similarity in Apple's supply chain using Neo4j GDS.">
+    <meta name="keywords" content="Apple Supply Chain, Graph Data Science, Neo4j, Centrality Algorithms, Dijkstra, Louvain Community Detection, Jaccard Similarity, Supply Chain Audit">
+    <meta name="author" content="Lucky Vyapari">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              appleBlue: '#0071E3',
+              appleRed: '#FF3B30',
+              appleGrayText: '#86868B',
+              appleDark: '#1D1D1F',
+              appleBg: '#F5F5F7',
+              appleBorder: '#E5E5E7'
+            },
+            fontFamily: {
+              sans: ['-apple-system', 'BlinkMacSystemFont', 'Helvetica', 'Arial', 'sans-serif'],
+              mono: ['Monaco', 'Courier New', 'monospace']
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+        body {
+            background-color: #FFFFFF;
+            color: #1D1D1F;
+        }
+        /* Custom scrollbar for code blocks */
+        .cypher-code::-webkit-scrollbar {
+            height: 8px;
+        }
+        .cypher-code::-webkit-scrollbar-thumb {
+            background-color: #333;
+            border-radius: 4px;
+        }
+        @media print {
+            body {
+                background: #FFFFFF !important;
+                color: #1D1D1F !important;
+            }
+            main {
+                padding-top: 12px !important;
+                padding-bottom: 12px !important;
+            }
+            section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+                border: 1px solid #E5E5E7 !important;
+                box-shadow: none !important;
+                margin-bottom: 24px !important;
+            }
+            .cypher-code {
+                border: 1px solid #E5E5E7 !important;
+                background-color: #151518 !important;
+            }
+            header {
+                position: relative !important;
+            }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-appleDark">
+
+<header class="bg-white/80 backdrop-blur-md border-b border-appleBorder sticky top-0 z-50">
+    <div class="max-w-6xl mx-auto px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between">
+        <h1 class="text-lg font-bold tracking-tight">Apple Supply Chain Risk Analysis</h1>
+        <p class="text-xs text-appleGrayText mt-0.5">
+            Neo4j GDS Analysis • Source Data: 
+            <a href="/data/Apple-Supplier-List-FY2023-source.pdf" target="_blank" class="text-appleBlue hover:underline font-medium">Original PDF</a> / 
+            <a href="/data/Apple-Supplier-List-FY2023-full-text.txt" target="_blank" class="text-appleBlue hover:underline font-medium">Plain Text</a>
+        </p>
+    </div>
+</header>
+
+<main class="max-w-6xl mx-auto px-5 py-12 space-y-10">
+
+    <!-- 1. Concentration Risk -->
+    <section class="bg-white border border-appleBorder rounded-2xl p-6 md:p-8 shadow-sm">
+        <h2 class="text-xl font-bold mb-6 pb-3 border-b-2 border-appleBlue">1. Manufacturing Concentration Risk</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 border-b border-appleBorder/40 pb-5 mb-6 text-sm">
+            <div class="md:col-span-5 space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">The Risk (Problem)</span>
+                <p class="text-appleDark leading-relaxed pr-4">Where is Apple's manufacturing too grouped together? If one country shuts down, how many of our suppliers are affected?</p>
+            </div>
+            <div class="md:col-span-4 space-y-1 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">How We Solve It</span>
+                <p class="text-appleGrayText leading-relaxed">Count the number of factories in each country. The countries with the most factories represent our biggest single-point dependencies.</p>
+            </div>
+            <div class="md:col-span-3 space-y-1.5 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">Math / Algorithm</span>
+                <div>
+                    <span class="text-appleDark font-semibold block text-sm">Degree Centrality</span>
+                    <code class="text-[10px] font-mono text-appleBlue bg-appleBg px-1.5 py-0.5 rounded block w-fit mt-1">gds.degree.stream</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#151518] border border-neutral-800 rounded-xl p-5 mb-6 overflow-x-auto cypher-code">
+<pre><code class="text-zinc-100 font-mono text-sm leading-relaxed"><span class="text-purple-400">CALL</span> <span class="text-sky-300">gds.degree.stream</span>(<span class="text-emerald-400">'apple-graph'</span>)
+<span class="text-purple-400">YIELD</span> nodeId, score
+<span class="text-purple-400">WITH</span> <span class="text-sky-300">gds.util.asNode</span>(nodeId) <span class="text-purple-400">AS</span> n, score
+<span class="text-purple-400">WHERE</span> n<span class="text-amber-300">:Country</span>
+<span class="text-purple-400">RETURN</span> n.name <span class="text-purple-400">AS</span> country, <span class="text-sky-300">toInteger</span>(score) <span class="text-purple-400">AS</span> supplier_connections,
+       <span class="text-sky-300">round</span>(100.0 * score / 32) <span class="text-purple-400">AS</span> pct_of_all_edges
+<span class="text-purple-400">ORDER BY</span> score <span class="text-purple-400">DESC</span></code></pre>
+        </div>
+
+        <div class="bg-appleBg rounded-xl p-6">
+            <h3 class="text-xs font-semibold text-appleGrayText mb-5 uppercase tracking-wide">Results</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="concentration-stats"></div>
+            <div class="mt-8 relative h-72 w-full">
+                <canvas id="concentrationChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <!-- 2. Bridge Suppliers -->
+    <section class="bg-white border border-appleBorder rounded-2xl p-6 md:p-8 shadow-sm">
+        <h2 class="text-xl font-bold mb-6 pb-3 border-b-2 border-appleBlue">2. Bridge Suppliers (Multi-Country Capacity)</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 border-b border-appleBorder/40 pb-5 mb-6 text-sm">
+            <div class="md:col-span-5 space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">The Risk (Problem)</span>
+                <p class="text-appleDark leading-relaxed pr-4">If a country goes offline, which suppliers are flexible enough to shift production because they already operate in multiple countries?</p>
+            </div>
+            <div class="md:col-span-4 space-y-1 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">How We Solve It</span>
+                <p class="text-appleGrayText leading-relaxed">Identify "bridge" suppliers that connect different countries, showing who can absorb and redirect manufacturing volume.</p>
+            </div>
+            <div class="md:col-span-3 space-y-1.5 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">Math / Algorithm</span>
+                <div>
+                    <span class="text-appleDark font-semibold block text-sm">Betweenness Centrality</span>
+                    <code class="text-[10px] font-mono text-appleBlue bg-appleBg px-1.5 py-0.5 rounded block w-fit mt-1">gds.betweenness.stream</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#151518] border border-neutral-800 rounded-xl p-5 mb-6 overflow-x-auto cypher-code">
+<pre><code class="text-zinc-100 font-mono text-sm leading-relaxed"><span class="text-purple-400">CALL</span> <span class="text-sky-300">gds.betweenness.stream</span>(<span class="text-emerald-400">'apple-graph'</span>)
+<span class="text-purple-400">YIELD</span> nodeId, score
+<span class="text-purple-400">WITH</span> <span class="text-sky-300">gds.util.asNode</span>(nodeId) <span class="text-purple-400">AS</span> n, score
+<span class="text-purple-400">WHERE</span> n<span class="text-amber-300">:Supplier</span> <span class="text-purple-400">AND</span> score &gt; 0
+<span class="text-purple-400">RETURN</span> n.name <span class="text-purple-400">AS</span> supplier, <span class="text-sky-300">round</span>(score) <span class="text-purple-400">AS</span> bridge_score
+<span class="text-purple-400">ORDER BY</span> score <span class="text-purple-400">DESC</span></code></pre>
+        </div>
+
+        <div class="bg-appleBg rounded-xl p-6">
+            <h3 class="text-xs font-semibold text-appleGrayText mb-5 uppercase tracking-wide">Results</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr>
+                            <th class="pb-3 border-b border-appleBorder font-semibold">Supplier</th>
+                            <th class="pb-3 border-b border-appleBorder font-semibold">Bridge Score</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bridge-tbody">
+                        <tr><td colspan="2" class="py-6 text-center text-appleGrayText">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Resilience Routes -->
+    <section class="bg-white border border-appleBorder rounded-2xl p-6 md:p-8 shadow-sm">
+        <h2 class="text-xl font-bold mb-6 pb-3 border-b-2 border-appleBlue">3. Resilience Routing (Taiwan → Thailand)</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 border-b border-appleBorder/40 pb-5 mb-6 text-sm">
+            <div class="md:col-span-5 space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">The Risk (Problem)</span>
+                <p class="text-appleDark leading-relaxed pr-4">If manufacturing in Taiwan is cut off, how can we route supply chains to Thailand using suppliers present in both regions?</p>
+            </div>
+            <div class="md:col-span-4 space-y-1 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">How We Solve It</span>
+                <p class="text-appleGrayText leading-relaxed">Trace the shortest path through the network to pivot production from Taiwan to Thailand with the fewest intermediary steps.</p>
+            </div>
+            <div class="md:col-span-3 space-y-1.5 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">Math / Algorithm</span>
+                <div>
+                    <span class="text-appleDark font-semibold block text-sm">Dijkstra's Shortest Path</span>
+                    <code class="text-[10px] font-mono text-appleBlue bg-appleBg px-1.5 py-0.5 rounded block w-fit mt-1">gds.shortestPath.dijkstra.stream</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#151518] border border-neutral-800 rounded-xl p-5 mb-6 overflow-x-auto cypher-code">
+<pre><code class="text-zinc-100 font-mono text-sm leading-relaxed"><span class="text-purple-400">MATCH</span> (src<span class="text-amber-300">:Country</span> {name: <span class="text-emerald-400">'Taiwan'</span>}), (tgt<span class="text-amber-300">:Country</span> {name: <span class="text-emerald-400">'Thailand'</span>})
+<span class="text-purple-400">CALL</span> <span class="text-sky-300">gds.shortestPath.dijkstra.stream</span>(<span class="text-emerald-400">'apple-graph'</span>, {sourceNode: src, targetNode: tgt})
+<span class="text-purple-400">YIELD</span> path, totalCost
+<span class="text-purple-400">RETURN</span> [n <span class="text-purple-400">IN</span> <span class="text-sky-300">nodes</span>(path) | <span class="text-sky-300">coalesce</span>(n.name)] <span class="text-purple-400">AS</span> bridge_route, totalCost <span class="text-purple-400">AS</span> hops</code></pre>
+        </div>
+
+        <div class="bg-appleBg rounded-xl p-6">
+            <h3 class="text-xs font-semibold text-appleGrayText mb-5 uppercase tracking-wide">Results</h3>
+            <div id="route-result" class="text-appleGrayText text-sm text-center py-4">Loading...</div>
+        </div>
+    </section>
+
+    <!-- 4. Regional Clusters -->
+    <section class="bg-white border border-appleBorder rounded-2xl p-6 md:p-8 shadow-sm">
+        <h2 class="text-xl font-bold mb-6 pb-3 border-b-2 border-appleBlue">4. Regional Manufacturing Clusters</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 border-b border-appleBorder/40 pb-5 mb-6 text-sm">
+            <div class="md:col-span-5 space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">The Risk (Problem)</span>
+                <p class="text-appleDark leading-relaxed pr-4">Is our supply chain overly dependent on a single country (like China), or has it separated into distinct independent regions?</p>
+            </div>
+            <div class="md:col-span-4 space-y-1 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">How We Solve It</span>
+                <p class="text-appleGrayText leading-relaxed">Group suppliers and countries based on their actual connections to automatically find natural regional clusters.</p>
+            </div>
+            <div class="md:col-span-3 space-y-1.5 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">Math / Algorithm</span>
+                <div>
+                    <span class="text-appleDark font-semibold block text-sm">Louvain Community Detection</span>
+                    <code class="text-[10px] font-mono text-appleBlue bg-appleBg px-1.5 py-0.5 rounded block w-fit mt-1">gds.louvain.stream</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#151518] border border-neutral-800 rounded-xl p-5 mb-6 overflow-x-auto cypher-code">
+<pre><code class="text-zinc-100 font-mono text-sm leading-relaxed"><span class="text-purple-400">CALL</span> <span class="text-sky-300">gds.louvain.stream</span>(<span class="text-emerald-400">'apple-graph'</span>)
+<span class="text-purple-400">YIELD</span> nodeId, communityId
+<span class="text-purple-400">WITH</span> communityId, <span class="text-sky-300">gds.util.asNode</span>(nodeId) <span class="text-purple-400">AS</span> n
+<span class="text-purple-400">RETURN</span> communityId,
+       <span class="text-sky-300">collect</span>(<span class="text-purple-400">CASE WHEN</span> n<span class="text-amber-300">:Country</span> <span class="text-purple-400">THEN</span> n.name <span class="text-purple-400">END</span>) <span class="text-purple-400">AS</span> countries,
+       <span class="text-sky-300">count</span>(<span class="text-purple-400">CASE WHEN</span> n<span class="text-amber-300">:Supplier</span> <span class="text-purple-400">THEN</span> 1 <span class="text-purple-400">END</span>) <span class="text-purple-400">AS</span> supplier_count
+<span class="text-purple-400">ORDER BY</span> supplier_count <span class="text-purple-400">DESC</span></code></pre>
+        </div>
+
+        <div class="bg-appleBg rounded-xl p-6">
+            <h3 class="text-xs font-semibold text-appleGrayText mb-5 uppercase tracking-wide">Results</h3>
+            <div id="clusters-result" class="text-appleGrayText text-sm text-center py-4">Loading...</div>
+        </div>
+    </section>
+
+    <!-- 5. Supplier Alternatives -->
+    <section class="bg-white border border-appleBorder rounded-2xl p-6 md:p-8 shadow-sm">
+        <h2 class="text-xl font-bold mb-6 pb-3 border-b-2 border-appleBlue">5. Supplier Alternatives (Node Similarity)</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 border-b border-appleBorder/40 pb-5 mb-6 text-sm">
+            <div class="md:col-span-5 space-y-1">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">The Risk (Problem)</span>
+                <p class="text-appleDark leading-relaxed pr-4">If a critical supplier (like Delta Electronics) goes down, who operates in the exact same countries and can quickly replace them?</p>
+            </div>
+            <div class="md:col-span-4 space-y-1 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">How We Solve It</span>
+                <p class="text-appleGrayText leading-relaxed">Compare the locations of all suppliers to calculate a similarity score. A high score means they make a great backup option.</p>
+            </div>
+            <div class="md:col-span-3 space-y-1.5 border-t md:border-t-0 md:border-l border-appleBorder/40 pt-3 md:pt-0 md:pl-4">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-appleGrayText bg-appleBg px-2 py-0.5 rounded">Math / Algorithm</span>
+                <div>
+                    <span class="text-appleDark font-semibold block text-sm">Node Similarity (Jaccard)</span>
+                    <code class="text-[10px] font-mono text-appleBlue bg-appleBg px-1.5 py-0.5 rounded block w-fit mt-1">gds.nodeSimilarity.stream</code>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-[#151518] border border-neutral-800 rounded-xl p-5 mb-6 overflow-x-auto cypher-code">
+<pre><code class="text-zinc-100 font-mono text-sm leading-relaxed"><span class="text-purple-400">CALL</span> <span class="text-sky-300">gds.nodeSimilarity.stream</span>(<span class="text-emerald-400">'apple-graph'</span>)
+<span class="text-purple-400">YIELD</span> node1, node2, similarity
+<span class="text-purple-400">WITH</span> <span class="text-sky-300">gds.util.asNode</span>(node1) <span class="text-purple-400">AS</span> a, <span class="text-sky-300">gds.util.asNode</span>(node2) <span class="text-purple-400">AS</span> b, similarity
+<span class="text-purple-400">WHERE</span> a<span class="text-amber-300">:Supplier</span> <span class="text-purple-400">AND</span> b<span class="text-amber-300">:Supplier</span> <span class="text-purple-400">AND</span> a.id &lt; b.id <span class="text-purple-400">AND</span> similarity &lt; 1.0
+<span class="text-purple-400">RETURN</span> a.name <span class="text-purple-400">AS</span> supplier_a, b.name <span class="text-purple-400">AS</span> supplier_b, <span class="text-sky-300">round</span>(similarity, 2) <span class="text-purple-400">AS</span> jaccard_similarity
+<span class="text-purple-400">ORDER BY</span> similarity <span class="text-purple-400">DESC</span> <span class="text-purple-400">LIMIT</span> 15</code></pre>
+        </div>
+
+        <div class="bg-appleBg rounded-xl p-6">
+            <h3 class="text-xs font-semibold text-appleGrayText mb-5 uppercase tracking-wide">Results (for Delta Electronics)</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr>
+                            <th class="pb-3 border-b border-appleBorder font-semibold">Alternative Supplier</th>
+                            <th class="pb-3 border-b border-appleBorder font-semibold">Similarity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="similarity-tbody">
+                        <tr><td colspan="2" class="py-6 text-center text-appleGrayText">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<script>
+const API = 'http://127.0.0.1:8010';
+
+async function load() {
+    // 1. Concentration
+    try {
+        const d = await (await fetch(`${API}/concentration-risk`)).json();
+        const html = d.results.map(r => `
+            <div class="bg-white rounded-xl p-4 text-center shadow-sm border border-appleBorder/50">
+                <div class="text-3xl font-bold text-appleBlue">${r.supplier_connections}</div>
+                <div class="text-xs text-appleGrayText mt-1 font-medium">${r.country}<br>${r.pct_of_all_edges}%</div>
+            </div>
+        `).join('');
+        document.getElementById('concentration-stats').innerHTML = html;
+
+        // Chart
+        const labels = d.results.map(r => r.country);
+        const values = d.results.map(r => r.supplier_connections);
+        new Chart(document.getElementById('concentrationChart'), {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{ data: values, backgroundColor: labels.map((l,i) => i===0 ? '#FF3B30' : '#0071E3'), maxBarThickness: 40, borderRadius: 4 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true }, x: { grid: { display: false } } } }
+        });
+    } catch(e) { console.error('Concentration error:', e); }
+
+    // 2. Bridge suppliers
+    try {
+        const d = await (await fetch(`${API}/bridge-suppliers`)).json();
+        document.getElementById('bridge-tbody').innerHTML = d.results.map(r =>
+            `<tr><td class="py-3 border-b border-appleBorder/40">${r.supplier}</td><td class="py-3 border-b border-appleBorder/40 font-bold">${r.bridge_score}</td></tr>`
+        ).join('');
+    } catch(e) { console.error('Bridge error:', e); }
+
+    // 3. Route
+    try {
+        const d = await (await fetch(`${API}/resilience-route?source=Taiwan&target=Thailand`)).json();
+        const route = d.results[0].bridge_route;
+        const pathHtml = route.map((n, i) =>
+            `<span class="bg-white border-2 border-appleBlue text-appleDark rounded-lg px-3 py-1.5 text-sm font-semibold shadow-sm">${n}</span>` + 
+            (i < route.length - 1 ? '<span class="text-appleGrayText text-lg px-2">→</span>' : '')
+        ).join('');
+        document.getElementById('route-result').innerHTML = `
+            <div class="flex items-center flex-wrap gap-y-3 mb-4 justify-center md:justify-start">${pathHtml}</div>
+            <div class="text-sm text-appleGrayText">Route: <strong class="text-appleDark">${d.results[0].hops}</strong> hops via suppliers already in both countries</div>
+        `;
+        document.getElementById('route-result').classList.remove('text-center', 'py-4');
+    } catch(e) { console.error('Route error:', e); }
+
+    // 4. Clusters
+    try {
+        const d = await (await fetch(`${API}/regional-clusters`)).json();
+        const html = d.results.map((r, i) => `
+            <div class="p-4 bg-white rounded-xl border-l-4 border-appleBlue mb-3 shadow-sm flex flex-col md:flex-row md:items-center justify-between">
+                <strong class="text-appleDark">${r.countries.filter(c=>c).join(' + ') || 'Single'}</strong>
+                <span class="text-xs font-medium text-appleGrayText mt-1 md:mt-0 bg-appleBg px-2 py-1 rounded-md">${r.supplier_count} suppliers</span>
+            </div>
+        `).join('');
+        document.getElementById('clusters-result').innerHTML = html;
+        document.getElementById('clusters-result').classList.remove('text-center', 'py-4');
+    } catch(e) { console.error('Clusters error:', e); }
+
+    // 5. Similarity
+    try {
+        const d = await (await fetch(`${API}/similar-suppliers/delta?min_similarity=0.1&limit=5`)).json();
+        document.getElementById('similarity-tbody').innerHTML = d.results.map(r =>
+            `<tr><td class="py-3 border-b border-appleBorder/40">${r.similar_supplier}</td><td class="py-3 border-b border-appleBorder/40 font-bold">${r.jaccard_similarity}</td></tr>`
+        ).join('');
+    } catch(e) { console.error('Similarity error:', e); }
+}
+
+window.addEventListener('load', load);
+</script>
+</body>
+</html>
