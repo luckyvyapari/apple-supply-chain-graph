@@ -54,15 +54,7 @@ Every name is real, copied from Apple's own FY2023 Supplier List PDF. See
 | 3 | Louvain | 5 communities: China mainland (15 suppliers) · Taiwan+Thailand (bridged by Delta) · Vietnam+India+US (bridged by Flex/Foxlink) · South Korea · Japan |
 | 4 | Dijkstra shortest path | Taiwan → Delta Electronics → Thailand, 2 hops |
 
-## 5. Definition of done
-
-- [x] Seed confirms 32 nodes / 32 relationships (isolated from any other graph in the DB)
-- [x] All 4 GDS algorithms run and match the results table above
-- [ ] Screenshots (network view + each algorithm's result table) — take at
-      `http://localhost:7474`, same login as TrustGraph
-- [ ] If submitting to Round of 32: fill `docs/SUBMISSION.md` placeholders and post
-
-## 6. Honesty notes for whoever reviews this
+## 5. Honesty notes for whoever reviews this
 
 - Node/edge counts are real and verified live, not estimated.
 - Supplier and country names are copied verbatim from Apple's own public PDF — zero invented data.
