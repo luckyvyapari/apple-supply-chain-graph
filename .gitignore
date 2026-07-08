@@ -1,0 +1,6 @@
+# never commit the full source PDF (large, and Apple's own copyrighted doc) — keep it local for reference only
+data/Apple-Supplier-List-FY2023-source.pdf
+venv/
+__pycache__/
+._*
+.DS_Store

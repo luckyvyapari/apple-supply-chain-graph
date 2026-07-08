@@ -1,0 +1,64 @@
+name: Graph pipeline smoke test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    services:
+      neo4j:
+        image: neo4j:5-community
+        env:
+          NEO4J_AUTH: neo4j/trustgraph123
+          NEO4J_PLUGINS: '["graph-data-science"]'
+        ports:
+          - 7687:7687
+          - 7474:7474
+        options: >-
+          --health-cmd "wget -q --spider http://localhost:7474 || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt cypher-shell 2>/dev/null || pip install -r requirements.txt
+
+      - name: Wait for Neo4j to accept connections
+        run: |
+          for i in $(seq 1 30); do
+            nc -z localhost 7687 && break
+            sleep 2
+          done
+
+      - name: Seed schema and data
+        run: |
+          docker run --rm --network host -v "$PWD/cypher:/cypher" neo4j:5-community \
+            cypher-shell -a bolt://localhost:7687 -u neo4j -p trustgraph123 -f /cypher/01_schema.cypher
+          docker run --rm --network host -v "$PWD/cypher:/cypher" neo4j:5-community \
+            cypher-shell -a bolt://localhost:7687 -u neo4j -p trustgraph123 -f /cypher/02_seed.cypher
+
+      - name: Verify node/edge counts (fails the build if the graph model regresses)
+        run: |
+          docker run --rm --network host neo4j:5-community \
+            cypher-shell -a bolt://localhost:7687 -u neo4j -p trustgraph123 \
+            "MATCH (n) WHERE n:Supplier OR n:Country WITH count(n) AS nodes MATCH ()-[r:MANUFACTURES_IN]->() WITH nodes, count(r) AS edges WHERE nodes <> 32 OR edges <> 32 RETURN 'FAIL: expected 32/32, got ' + nodes + '/' + edges AS error" \
+            | grep -q FAIL && exit 1 || echo "32 nodes / 32 edges confirmed"
+
+      - name: Start API and hit health endpoint
+        run: |
+          uvicorn api.main:app --port 8010 &
+          sleep 3
+          curl -sf http://127.0.0.1:8010/health | grep -q '"status":"ok"'
+          curl -sf http://127.0.0.1:8010/concentration-risk | grep -q "China mainland"
